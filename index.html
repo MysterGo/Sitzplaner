@@ -384,8 +384,8 @@ details[open] summary{margin-bottom:10px}
             <div class="cfield"><span>Wand</span><input type="color" data-c="wall" aria-label="Farbe Wand"><select data-c="wallMat" aria-label="Material"><option value="putz">Putz</option><option value="klinker">Klinker</option></select></div>
           </div>
           <div class="row" style="gap:6px"><span class="seglabel">Extras</span>
-            <button class="fxb" data-fx="hund">Klassenhund</button>
-            <button class="fxb" data-fx="chaos">Chaos</button>
+            <button class="fxb" data-fx="hund">Schulhund Eddy</button>
+            <button class="fxb" data-fx="lern">Lernmaterial</button>
             <span class="dekowrap"><button class="fxb" data-fx="deko">Deko</button><button class="fxb dekopick" id="btnDeko" aria-haspopup="true" aria-expanded="false" title="Deko-Thema wählen"><span id="dekoLbl"></span> ▾</button>
               <span class="dekopop" id="dekoPop" hidden></span></span>
             <button class="link" id="customReset" style="margin-left:auto">Zurücksetzen</button>
@@ -848,7 +848,7 @@ function load(){
       const cp=JSON.parse(JSON.stringify(c));BK=ok;BOLD=true;applyTemplate(cp,'bloecke');BK=0.96;BOLD=false;
       const same=cp.tables.every(t=>{const o=c.tables.find(x=>x.id===t.id);return o&&o.x===t.x&&o.y===t.y&&(o.r||0)===(t.r||0);})&&cp.room.w===c.room.w&&cp.room.h===c.room.h;
       if(same)applyTemplate(c,'bloecke');});
-    if(s.fx){const f=s.fx;if(f.blumen||f.weihnacht||f.grusel)f.deko=true;['blumen','weihnacht','grusel','hefte','ipads','lehrer','kids','eimer','besen'].forEach(k=>delete f[k]);}
+    if(s.fx){const f=s.fx;if(f.blumen||f.weihnacht||f.grusel)f.deko=true;if(f.hefte||f.ipads)f.lern=true;['blumen','weihnacht','grusel','hefte','ipads','lehrer','kids','eimer','besen','chaos'].forEach(k=>delete f[k]);}
     s.v=16;if(!s.classes.find(c=>c.id===s.current))s.current=s.classes[0].id;s.look=(!s.look||s.look==='foto'||s.look==='modern')?'klasse':s.look;if(typeof s.zoom!=='number')s.zoom=1;return s;}}}catch(e){}
   return sample();
 }
@@ -1240,20 +1240,15 @@ function groupMap(c){const m={};if(c.groups.length&&$('showGroups').checked)c.gr
 function gDot(x,y,gi,tr){return `<g transform="translate(${x} ${y}) scale(1.25)"><circle r="11" fill="${GCOL[gi%GCOL.length]}" stroke="#fff" stroke-width="2"/><text x="0" y="4.3" text-anchor="middle" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="12.5" fill="#fff" transform="rotate(${tr})">${gi+1}</text></g>`;}
 function tableSVG(t,c,gm){
   const D=DIM[t.type],hw=D.w/2,hd=D.d/2,tr=textRot(t.r+flipDeg()),sw=D.w/D.seats.length;
-  let tx=t.x,ty=t.y,trr=t.r;if(S.look==='custom'&&(S.fx||{}).chaos){const R=seedRand('ch'+t.id);tx+=Math.round((R()-.5)*90);ty+=Math.round((R()-.5)*70);trr+=Math.round((R()-.5)*44);
-    if(KO.has(t.id))return `<g class="tbl" data-table="${t.id}">${knockedTable(t,D,tx,ty,trr+(seedRand('kr'+t.id)()-.5)*120)}</g>`;}
+  let tx=t.x,ty=t.y,trr=t.r;
   const tk=t.k||1,tot=norm(trr+flipDeg()),hz=Math.abs(Math.cos(rad(tot)))>=0.7;
   let s=`<g class="tbl${sel.has(t.id)?' is-sel':''}" data-table="${t.id}" transform="translate(${tx} ${ty}) rotate(${trr})${tk!==1?` scale(${tk})`:''}">`;
   s+=`<rect class="sel-outline" x="${-hw-9}" y="${-hd-9}" width="${D.w+18}" height="${D.d+CH+16}" rx="12"/>`;
   const col=neon(t.id);
   D.seats.forEach(sx=>{s+=chairSVG(sx,hd+6,col);});
-  if(S.look==='custom'){const fx=S.fx||{};D.seats.forEach((sx,i)=>{const sid=c.seats[t.id+':'+i];
-    const kids=fx.chaos,st=sid&&fx.chaos?stateOf(t.id,sid):'sit';
-    if(kids&&sid){if(st==='sit')s+=personSVG(sx,hd+26,0,seedRand('kid'+sid),{scale:1.3});}
-    else if(!sid&&dekoTheme()==='herbst'&&seedRand('sk2'+t.id+i)()<0.5)s+=skeletonSVG(sx,hd+8);});}
+  if(S.look==='custom'&&dekoTheme()==='herbst')D.seats.forEach((sx,i)=>{if(!c.seats[t.id+':'+i]&&seedRand('sk2'+t.id+i)()<0.6)s+=skeletonSVG(sx,hd+8);});
   s+=topSVG(D,col);
   if(S.look==='custom')s+=tableDeco(t,D);
-  if(S.look==='custom'&&(S.fx||{}).chaos)D.seats.forEach((sx,i)=>{const sid=c.seats[t.id+':'+i];if(sid&&stateOf(t.id,sid)==='table')s+=`<g opacity=".93">${personSVG(sx,-10,(seedRand('tb'+sid)()-.5)*60,seedRand('kid'+sid),{pose:'cheer',scale:1.45})}</g>`;});
   D.seats.forEach((sx,i)=>{
     const key=t.id+':'+i,sid=c.seats[key],st=sid&&student(c,sid);
     if(st){s+=nameSVG(st.name,sx,(hz?sw:D.d)-16,-tot);
@@ -1347,7 +1342,7 @@ function spiderSVG(x,y,r,rot){let s=`<g transform="translate(${x} ${y}) rotate($
 function skeletonSVG(sx,y){return `<g transform="translate(${sx} ${y})"><ellipse cx="0" cy="20" rx="38" ry="22" fill="#9a9a9a" opacity=".25"/><path d="M-30 30 Q0 14 30 30" fill="none" stroke="#ece8dc" stroke-width="7" stroke-linecap="round"/><path d="M-20 22 Q0 34 20 22 M-18 29 Q0 40 18 29" fill="none" stroke="#ece8dc" stroke-width="3"/><circle cy="10" r="15" fill="#f1ede1" stroke="#b9b4a5" stroke-width="1.5"/><ellipse cx="-5.5" cy="13" rx="4" ry="4.6" fill="#2b2b2b"/><ellipse cx="5.5" cy="13" rx="4" ry="4.6" fill="#2b2b2b"/><path d="M-6 20h12" stroke="#7b766a" stroke-width="1.5"/></g>`;}
 /* ---------- Deko nach Jahreszeit ---------- */
 const DEKO=[['auto','Automatisch (nach Datum)'],['winter','Weihnachten'],['fruehling','Frühling'],['ostern','Ostern'],['sommer','Sommer'],['herbst','Herbst & Halloween'],['martin','St. Martin'],['karneval','Karneval']];
-const DEKO_IC={winter:'🎄',fruehling:'🌷',ostern:'🐣',sommer:'🕶️',herbst:'🎃',martin:'🏮',karneval:'🎉'};
+const DEKO_IC={winter:'🎄',fruehling:'🌻',ostern:'🐣',sommer:'🌴',herbst:'🎃',martin:'🏮',karneval:'🎉'};
 function easterDate(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da);}
 function dekoAuto(d){d=d||new Date();const t=new Date(d.getFullYear(),d.getMonth(),d.getDate()),e=easterDate(d.getFullYear()),D=86400000;
   // Karneval: Weiberfastnacht bis Veilchendienstag
@@ -1355,157 +1350,169 @@ function dekoAuto(d){d=d||new Date();const t=new Date(d.getFullYear(),d.getMonth
   const m=d.getMonth();if(m===11||m===0)return 'winter';if(m===1)return 'fruehling';if(m<=3)return 'ostern';if(m<=7)return 'sommer';if(m<=9)return 'herbst';return 'martin';}
 function dekoTheme(){const fx=S.fx||{};if(!fx.deko)return null;const k=S.deko||'auto';return k==='auto'?dekoAuto():k;}
 function dekoLabel(){const k=S.deko||'auto',th=k==='auto'?dekoAuto():k,n=(DEKO.find(x=>x[0]===th)||[])[1]||'';return `${DEKO_IC[th]||''} ${n}${k==='auto'?' · auto':''}`;}
-// kleine Motive (Ansicht von oben)
 const PAL=['#ff6f91','#ffc93c','#4fc3f7','#81c784','#ba68c8','#ff8a65'];
-function eggSVG(x,y,r,col,rot){return `<g transform="translate(${x} ${y}) rotate(${rot||0})"><ellipse rx="${(r*.74).toFixed(1)}" ry="${r}" fill="${col}" stroke="${shade(col,-.25)}" stroke-width="1.2"/><path d="M${(-r*.7).toFixed(1)} ${(-r*.1).toFixed(1)} q${(r*.35).toFixed(1)} ${(-r*.3).toFixed(1)} ${(r*.7).toFixed(1)} 0 t${(r*.7).toFixed(1)} 0" fill="none" stroke="#fff" stroke-width="${(r*.16).toFixed(1)}" stroke-linecap="round"/><circle cy="${(r*.45).toFixed(1)}" r="${(r*.13).toFixed(1)}" fill="#fff"/></g>`;}
-function nestSVG(x,y,r,seed){const R=seedRand('n'+seed);let s=`<g transform="translate(${x} ${y})"><circle r="${r}" fill="#a87a45"/><circle r="${(r*.72).toFixed(1)}" fill="#7d5427"/>`;
-  for(let i=0;i<14;i++){const a=R()*360,rr=r*(.75+R()*.2);s+=`<path d="M${(rr*Math.cos(rad(a))).toFixed(1)} ${(rr*Math.sin(rad(a))).toFixed(1)} a${r} ${r} 0 0 1 ${(r*.5*Math.cos(rad(a+90))).toFixed(1)} ${(r*.5*Math.sin(rad(a+90))).toFixed(1)}" stroke="#d9b07a" stroke-width="1.4" fill="none"/>`;}
-  [[-.25,-.15],[.25,-.1],[0,.25]].forEach(([u,v],i)=>{s+=eggSVG((u*r).toFixed(1),(v*r).toFixed(1),r*.32,PAL[(i+Math.floor(R()*6))%6],R()*60-30);});return s+'</g>';}
-function bunnySVG(x,y,rot){return `<g transform="translate(${x} ${y}) rotate(${rot})"><ellipse cx="0" cy="22" rx="26" ry="31" fill="#e9e4dc" stroke="#b9b1a5" stroke-width="1.5"/><circle cx="0" cy="52" r="9" fill="#fff" stroke="#d6d0c6"/><circle cx="0" cy="-14" r="17" fill="#efeae2" stroke="#b9b1a5" stroke-width="1.5"/><ellipse cx="-9" cy="-42" rx="6.5" ry="20" fill="#efeae2" stroke="#b9b1a5" stroke-width="1.5" transform="rotate(-12 -9 -30)"/><ellipse cx="9" cy="-42" rx="6.5" ry="20" fill="#efeae2" stroke="#b9b1a5" stroke-width="1.5" transform="rotate(12 9 -30)"/><ellipse cx="-9" cy="-42" rx="3" ry="14" fill="#f4b7c3" transform="rotate(-12 -9 -30)"/><ellipse cx="9" cy="-42" rx="3" ry="14" fill="#f4b7c3" transform="rotate(12 9 -30)"/><circle cx="-6" cy="-18" r="2.4" fill="#333"/><circle cx="6" cy="-18" r="2.4" fill="#333"/><circle cx="0" cy="-9" r="2.6" fill="#f08fa4"/></g>`;}
-function sunglassesSVG(x,y,rot){return `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-19" y="-7" width="16" height="12" rx="5" fill="#1d2330"/><rect x="3" y="-7" width="16" height="12" rx="5" fill="#1d2330"/><path d="M-3 -3 q3 -3 6 0" stroke="#1d2330" stroke-width="2.2" fill="none"/><path d="M-19 -4 l-5 -8 M19 -4 l5 -8" stroke="#1d2330" stroke-width="1.8"/><rect x="-16" y="-5" width="5" height="3" rx="1.5" fill="#fff" opacity=".45"/><rect x="6" y="-5" width="5" height="3" rx="1.5" fill="#fff" opacity=".45"/></g>`;}
-function cocktailSVG(x,y,col){return `<g transform="translate(${x} ${y})"><circle r="13" fill="#e8f6ff" stroke="#9cc3d9" stroke-width="1.5"/><circle r="10" fill="${col}"/><circle cx="9" cy="-8" r="6.5" fill="#ffe14d" stroke="#e0b400" stroke-width="1.2"/><path d="M9 -8 l0 -6 M9 -8 l5.5 -3 M9 -8 l5.5 3 M9 -8 l0 6 M9 -8 l-5.5 3 M9 -8 l-5.5 -3" stroke="#f5d000" stroke-width=".9"/><path d="M-2 2 L-16 -14" stroke="#ff4f8b" stroke-width="2.6" stroke-linecap="round"/><g transform="translate(-6 7)">${[0,60,120,180,240,300].map((a,i)=>`<path d="M0 0 L${(8*Math.cos(rad(a))).toFixed(1)} ${(8*Math.sin(rad(a))).toFixed(1)} A8 8 0 0 1 ${(8*Math.cos(rad(a+60))).toFixed(1)} ${(8*Math.sin(rad(a+60))).toFixed(1)}Z" fill="${i%2?'#ff7043':'#ffd54f'}"/>`).join('')}</g></g>`;}
-function wedgesSVG(x,y,r,cols,n,extra){let s=`<g transform="translate(${x} ${y})">`;for(let i=0;i<n;i++){const a=i*360/n,b=(i+1)*360/n;s+=`<path d="M0 0 L${(r*Math.cos(rad(a))).toFixed(1)} ${(r*Math.sin(rad(a))).toFixed(1)} A${r} ${r} 0 0 1 ${(r*Math.cos(rad(b))).toFixed(1)} ${(r*Math.sin(rad(b))).toFixed(1)}Z" fill="${cols[i%cols.length]}"/>`;}return s+(extra||'')+'</g>';}
-const umbrellaSVG=(x,y,r)=>`<ellipse cx="${x+10}" cy="${y+14}" rx="${r}" ry="${r*.92}" fill="#000" opacity=".12"/>`+wedgesSVG(x,y,r,['#ff5a5f','#fff6e0'],10,`<circle r="${r}" fill="none" stroke="#c94347" stroke-width="2"/><circle r="6" fill="#8a5a2b"/>`);
-const beachballSVG=(x,y,r)=>wedgesSVG(x,y,r,['#ff4d4d','#fff','#3d8bff','#fff','#ffd23f','#fff'],6,`<circle r="${r}" fill="none" stroke="#c9ced6" stroke-width="1.2"/><circle r="${(r*.22).toFixed(1)}" fill="#fff" stroke="#c9ced6"/><ellipse cx="${(-r*.35).toFixed(1)}" cy="${(-r*.4).toFixed(1)}" rx="${(r*.25).toFixed(1)}" ry="${(r*.12).toFixed(1)}" fill="#fff" opacity=".5"/>`);
-function leafSVG(x,y,s,rot,col){return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="M0 -14 C9 -8 9 6 0 14 C-9 6 -9 -8 0 -14Z" fill="${col}" stroke="${shade(col,-.3)}" stroke-width="1"/><path d="M0 -12 V16 M0 -3 l4 -4 M0 3 l-4 -4 M0 8 l4 -3" stroke="${shade(col,-.35)}" stroke-width=".9" fill="none"/></g>`;}
 const LEAF=['#e0702a','#c94a2a','#e8a92c','#a65a2a','#d4882e'];
-function lanternSVG(x,y,r,col,face){return `<g transform="translate(${x} ${y})"><circle r="${(r*2.1).toFixed(1)}" fill="#ffd36b" opacity=".18"/><circle r="${(r*1.45).toFixed(1)}" fill="#ffd36b" opacity=".25"/><circle r="${r}" fill="${col}" stroke="${shade(col,-.3)}" stroke-width="1.6"/><circle r="${(r*.62).toFixed(1)}" fill="#fff3b0" opacity=".9"/>${face==='mond'?`<path d="M${(r*.2).toFixed(1)} ${(-r*.45).toFixed(1)} a${(r*.45).toFixed(1)} ${(r*.45).toFixed(1)} 0 1 0 0 ${(r*.9).toFixed(1)} a${(r*.33).toFixed(1)} ${(r*.38).toFixed(1)} 0 1 1 0 ${(-r*.9).toFixed(1)}Z" fill="#f2a516"/>`:`<circle r="${(r*.3).toFixed(1)}" fill="#f2a516"/>`}</g>`;}
+const f1=v=>(+v).toFixed(1);
+const shadowE=(x,y,rx,ry)=>`<ellipse cx="${f1(x+rx*.12)}" cy="${f1(y+ry*.18)}" rx="${f1(rx)}" ry="${f1(ry)}" fill="#000" opacity=".13"/>`;
+// ---- kleine Motive (Ansicht von oben)
+function eggSVG(x,y,r,col,rot){return `<g transform="translate(${x} ${y}) rotate(${rot||0})"><ellipse rx="${f1(r*.74)}" ry="${r}" fill="${col}" stroke="${shade(col,-.25)}" stroke-width="1.2"/><path d="M${f1(-r*.7)} ${f1(-r*.1)} q${f1(r*.35)} ${f1(-r*.3)} ${f1(r*.7)} 0 t${f1(r*.7)} 0" fill="none" stroke="#fff" stroke-width="${f1(r*.16)}" stroke-linecap="round"/><circle cy="${f1(r*.45)}" r="${f1(r*.13)}" fill="#fff"/></g>`;}
+function nestSVG(x,y,r,seed){const R=seedRand('n'+seed);let s=`<g transform="translate(${x} ${y})"><circle r="${r}" fill="#a87a45"/><circle r="${f1(r*.72)}" fill="#7d5427"/>`;
+  for(let i=0;i<14;i++){const a=R()*360,rr=r*(.75+R()*.2);s+=`<path d="M${f1(rr*Math.cos(rad(a)))} ${f1(rr*Math.sin(rad(a)))} a${r} ${r} 0 0 1 ${f1(r*.5*Math.cos(rad(a+90)))} ${f1(r*.5*Math.sin(rad(a+90)))}" stroke="#d9b07a" stroke-width="1.4" fill="none"/>`;}
+  [[-.25,-.15],[.25,-.1],[0,.25]].forEach(([u,v],i)=>{s+=eggSVG(f1(u*r),f1(v*r),r*.32,PAL[(i+Math.floor(R()*6))%6],R()*60-30);});return s+'</g>';}
+// sitzender Hase von oben: runder Koerper, Kopf vorne, Ohren nach hinten angelegt
+function bunnySVG(x,y,rot,k,col){col=col||'#e9e4dc';const st=shade(col,-.22);return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k||1})">${shadowE(0,6,34,30)}<ellipse cx="-14" cy="22" rx="10" ry="7" fill="${col}" stroke="${st}"/><ellipse cx="14" cy="22" rx="10" ry="7" fill="${col}" stroke="${st}"/><ellipse cx="0" cy="8" rx="28" ry="26" fill="${col}" stroke="${st}" stroke-width="1.5"/><circle cx="0" cy="34" r="8" fill="#fff" stroke="#ddd"/><ellipse cx="-8" cy="6" rx="6" ry="22" fill="${col}" stroke="${st}" transform="rotate(-14 -8 -8)"/><ellipse cx="8" cy="6" rx="6" ry="22" fill="${col}" stroke="${st}" transform="rotate(14 8 -8)"/><ellipse cx="-8" cy="6" rx="2.8" ry="15" fill="#f4b7c3" transform="rotate(-14 -8 -8)"/><ellipse cx="8" cy="6" rx="2.8" ry="15" fill="#f4b7c3" transform="rotate(14 8 -8)"/><circle cx="0" cy="-20" r="15" fill="${col}" stroke="${st}" stroke-width="1.5"/><circle cx="-6" cy="-25" r="2.3" fill="#333"/><circle cx="6" cy="-25" r="2.3" fill="#333"/><circle cx="0" cy="-33" r="2.6" fill="#f08fa4"/><path d="M-3 -33 l-10 -3 M-3 -32 l-10 2 M3 -33 l10 -3 M3 -32 l10 2" stroke="#bbb" stroke-width=".8"/></g>`;}
+function basketSVG(x,y,k){let s=`<g transform="translate(${x} ${y}) scale(${k})">${shadowE(0,0,30,26)}<ellipse rx="30" ry="24" fill="#c08a4a" stroke="#8a5a28" stroke-width="2"/><ellipse rx="24" ry="18" fill="#7fb24a"/>`;[[-12,-6,0],[2,-9,1],[13,-2,2],[-6,6,3],[8,7,4]].forEach(([a,b,i])=>{s+=eggSVG(a,b,8,PAL[i],a*3);});return s+`<path d="M-30 0 Q0 -46 30 0" fill="none" stroke="#8a5a28" stroke-width="5"/></g>`;}
+function sunglassesSVG(x,y,rot){return `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-19" y="-7" width="16" height="12" rx="5" fill="#1d2330"/><rect x="3" y="-7" width="16" height="12" rx="5" fill="#1d2330"/><path d="M-3 -3 q3 -3 6 0" stroke="#1d2330" stroke-width="2.2" fill="none"/><path d="M-19 -4 l-5 -8 M19 -4 l5 -8" stroke="#1d2330" stroke-width="1.8"/><rect x="-16" y="-5" width="5" height="3" rx="1.5" fill="#fff" opacity=".45"/><rect x="6" y="-5" width="5" height="3" rx="1.5" fill="#fff" opacity=".45"/></g>`;}
+function cocktailSVG(x,y,col){return `<g transform="translate(${x} ${y})"><circle r="13" fill="#e8f6ff" stroke="#9cc3d9" stroke-width="1.5"/><circle r="10" fill="${col}"/><circle cx="9" cy="-8" r="6.5" fill="#ffe14d" stroke="#e0b400" stroke-width="1.2"/><path d="M-2 2 L-16 -14" stroke="#ff4f8b" stroke-width="2.6" stroke-linecap="round"/><g transform="translate(-6 7)">${[0,60,120,180,240,300].map((a,i)=>`<path d="M0 0 L${f1(8*Math.cos(rad(a)))} ${f1(8*Math.sin(rad(a)))} A8 8 0 0 1 ${f1(8*Math.cos(rad(a+60)))} ${f1(8*Math.sin(rad(a+60)))}Z" fill="${i%2?'#ff7043':'#ffd54f'}"/>`).join('')}</g></g>`;}
+function wedgesSVG(x,y,r,cols,n,extra){let s=`<g transform="translate(${x} ${y})">`;for(let i=0;i<n;i++){const a=i*360/n,b=(i+1)*360/n;s+=`<path d="M0 0 L${f1(r*Math.cos(rad(a)))} ${f1(r*Math.sin(rad(a)))} A${r} ${r} 0 0 1 ${f1(r*Math.cos(rad(b)))} ${f1(r*Math.sin(rad(b)))}Z" fill="${cols[i%cols.length]}"/>`;}return s+(extra||'')+'</g>';}
+const umbrellaSVG=(x,y,r)=>shadowE(x,y,r,r*.9)+wedgesSVG(x,y,r,['#ff5a5f','#fff6e0'],10,`<circle r="${r}" fill="none" stroke="#c94347" stroke-width="2"/><circle r="6" fill="#8a5a2b"/>`);
+const beachballSVG=(x,y,r)=>shadowE(x,y,r,r*.9)+wedgesSVG(x,y,r,['#ff4d4d','#fff','#3d8bff','#fff','#ffd23f','#fff'],6,`<circle r="${r}" fill="none" stroke="#c9ced6" stroke-width="1.2"/><circle r="${f1(r*.22)}" fill="#fff" stroke="#c9ced6"/><ellipse cx="${f1(-r*.35)}" cy="${f1(-r*.4)}" rx="${f1(r*.25)}" ry="${f1(r*.12)}" fill="#fff" opacity=".5"/>`);
+const towelSVG=(x,y,rot,c1,c2)=>`<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-55" y="-90" width="110" height="180" rx="8" fill="${c1}"/>${[-70,-35,0,35,70].map(v=>`<rect x="-55" y="${v-8}" width="110" height="16" fill="${c2}"/>`).join('')}<path d="M-55 -90v-8M-40 -90v-8M-25 -90v-8M-10 -90v-8M5 -90v-8M20 -90v-8M35 -90v-8M50 -90v-8M-55 90v8M-40 90v8M-25 90v8M-10 90v8M5 90v8M20 90v8M35 90v8M50 90v8" stroke="${c1}" stroke-width="2"/></g>`;
+const swimRingSVG=(x,y,r)=>shadowE(x,y,r,r*.9)+`<g transform="translate(${x} ${y})"><circle r="${f1(r*.7)}" fill="none" stroke="#ff7eb6" stroke-width="${f1(r*.55)}"/>${[0,90,180,270].map(a=>`<path d="M${f1(r*.42*Math.cos(rad(a-12)))} ${f1(r*.42*Math.sin(rad(a-12)))} L${f1(r*.98*Math.cos(rad(a-12)))} ${f1(r*.98*Math.sin(rad(a-12)))} A${f1(r*.98)} ${f1(r*.98)} 0 0 1 ${f1(r*.98*Math.cos(rad(a+12)))} ${f1(r*.98*Math.sin(rad(a+12)))} L${f1(r*.42*Math.cos(rad(a+12)))} ${f1(r*.42*Math.sin(rad(a+12)))}Z" fill="#fff"/>`).join('')}<ellipse cx="${f1(-r*.35)}" cy="${f1(-r*.5)}" rx="${f1(r*.25)}" ry="${f1(r*.1)}" fill="#fff" opacity=".6"/></g>`;
+function leafSVG(x,y,s,rot,col){return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="M0 -14 C9 -8 9 6 0 14 C-9 6 -9 -8 0 -14Z" fill="${col}" stroke="${shade(col,-.3)}" stroke-width="1"/><path d="M0 -12 V16 M0 -3 l4 -4 M0 3 l-4 -4 M0 8 l4 -3" stroke="${shade(col,-.35)}" stroke-width=".9" fill="none"/></g>`;}
+function lanternSVG(x,y,r,col,face){return `<g transform="translate(${x} ${y})"><circle r="${f1(r*2.1)}" fill="#ffd36b" opacity=".18"/><circle r="${f1(r*1.45)}" fill="#ffd36b" opacity=".25"/><circle r="${r}" fill="${col}" stroke="${shade(col,-.3)}" stroke-width="1.6"/><circle r="${f1(r*.62)}" fill="#fff3b0" opacity=".9"/>${face==='mond'?`<path d="M${f1(r*.2)} ${f1(-r*.45)} a${f1(r*.45)} ${f1(r*.45)} 0 1 0 0 ${f1(r*.9)} a${f1(r*.33)} ${f1(r*.38)} 0 1 1 0 ${f1(-r*.9)}Z" fill="#f2a516"/>`:`<circle r="${f1(r*.3)}" fill="#f2a516"/>`}</g>`;}
 function pretzelSVG(x,y,sc,rot){return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${sc})"><path d="M-14 10 C-26 -4 -14 -20 0 -8 C14 -20 26 -4 14 10 C8 16 -8 16 -14 10 M-8 -2 L8 12 M8 -2 L-8 12" fill="none" stroke="#9c5a1c" stroke-width="6.5" stroke-linecap="round"/><path d="M-14 10 C-26 -4 -14 -20 0 -8 C14 -20 26 -4 14 10" fill="none" stroke="#c27a33" stroke-width="2.5" stroke-linecap="round"/><circle cx="-12" cy="-8" r="1.3" fill="#fff"/><circle cx="12" cy="-6" r="1.3" fill="#fff"/><circle cx="2" cy="10" r="1.3" fill="#fff"/><circle cx="-16" cy="4" r="1.3" fill="#fff"/></g>`;}
-function maskSVG(x,y,rot,col){return `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M-22 -4 C-20 -14 -6 -12 0 -6 C6 -12 20 -14 22 -4 C24 8 10 12 0 4 C-10 12 -24 8 -22 -4Z" fill="${col}" stroke="${shade(col,-.35)}" stroke-width="1.4"/><ellipse cx="-10" cy="-1" rx="5.5" ry="3.6" fill="#1c2633"/><ellipse cx="10" cy="-1" rx="5.5" ry="3.6" fill="#1c2633"/><path d="M22 -4 q8 -10 2 -20 M-22 -4 q-8 -10 -2 -20" stroke="#ffd23f" stroke-width="2" fill="none"/><circle cx="0" cy="-8" r="1.6" fill="#ffd23f"/></g>`;}
+function weckmannSVG(x,y,sc,rot){return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${sc})"><path d="M0 -22a8 8 0 1 1 0.1 0ZM-6 -12h12l12 8-3 5-9-5v12l7 16-6 3-7-14-7 14-6-3 7-16v-12l-9 5-3-5z" fill="#c98a45" stroke="#9c5a1c" stroke-width="1.2" transform="translate(0 4)"/><circle cx="-2.5" cy="-14" r="1.2" fill="#3a2a1c"/><circle cx="2.5" cy="-14" r="1.2" fill="#3a2a1c"/><circle cx="0" cy="-2" r="1.4" fill="#7a4a1c"/><circle cx="0" cy="4" r="1.4" fill="#7a4a1c"/><path d="M5 -8 l6 -10" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>`;}
+function maskSVG(x,y,rot,col,k){return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k||1})"><path d="M-22 -4 C-20 -14 -6 -12 0 -6 C6 -12 20 -14 22 -4 C24 8 10 12 0 4 C-10 12 -24 8 -22 -4Z" fill="${col}" stroke="${shade(col,-.35)}" stroke-width="1.4"/><ellipse cx="-10" cy="-1" rx="5.5" ry="3.6" fill="#1c2633"/><ellipse cx="10" cy="-1" rx="5.5" ry="3.6" fill="#1c2633"/><path d="M22 -4 q8 -10 2 -20 M-22 -4 q-8 -10 -2 -20" stroke="#ffd23f" stroke-width="2" fill="none"/><circle cx="0" cy="-8" r="1.6" fill="#ffd23f"/></g>`;}
 function candySVG(x,y,rot,col){return `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M-14 -6 L-7 0 L-14 6Z M14 -6 L7 0 L14 6Z" fill="${col}" opacity=".85"/><ellipse rx="8" ry="6" fill="${col}" stroke="${shade(col,-.3)}"/><path d="M-4 -4 L4 4" stroke="#fff" stroke-width="1.6" opacity=".7"/></g>`;}
-function starSVG(x,y,r,rot,col){let p='';for(let i=0;i<10;i++){const rr=i%2?r*.45:r,a=rad(i*36-90);p+=`${(rr*Math.cos(a)).toFixed(1)},${(rr*Math.sin(a)).toFixed(1)} `;}return `<polygon transform="translate(${x} ${y}) rotate(${rot})" points="${p}" fill="${col}" stroke="${shade(col,-.3)}" stroke-width="1"/>`;}
-function confettiSVG(R,x0,y0,w,h,n){let s='';for(let i=0;i<n;i++){const x=x0+R()*w,y=y0+R()*h,c=PAL[Math.floor(R()*6)];s+=R()<.5?`<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="6" height="3.5" fill="${c}" transform="rotate(${(R()*180).toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)})"/>`:`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="2.6" fill="${c}"/>`;}return s;}
+function starSVG(x,y,r,rot,col){let p='';for(let i=0;i<10;i++){const rr=i%2?r*.45:r,a=rad(i*36-90);p+=`${f1(rr*Math.cos(a))},${f1(rr*Math.sin(a))} `;}return `<polygon transform="translate(${x} ${y}) rotate(${rot})" points="${p}" fill="${col}" stroke="${shade(col,-.3)}" stroke-width="1"/>`;}
+function candleSVG(x,y){return `<g transform="translate(${x} ${y})"><circle r="16" fill="#ffd36b" opacity=".25"/><circle r="9" fill="#f5f0e6" stroke="#d8cfbf"/><circle r="3.4" fill="#ffb300"/><circle r="1.6" fill="#fff8d0"/><path d="M-14 6 q6 -4 12 2 M14 6 q-6 -4 -12 2" stroke="#2f6b3a" stroke-width="3" fill="none"/><circle cx="-6" cy="9" r="2.4" fill="#d32f2f"/></g>`;}
+function confettiSVG(R,x0,y0,w,h,n){let s='';for(let i=0;i<n;i++){const x=x0+R()*w,y=y0+R()*h,c=PAL[Math.floor(R()*6)];s+=R()<.5?`<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="7" height="4" fill="${c}" transform="rotate(${(R()*180).toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)})"/>`:`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="3" fill="${c}"/>`;}return s;}
 function streamerSVG(x,y,len,rot,col){let d=`M0 0`;for(let i=1;i<=6;i++)d+=` q${len/12} ${i%2?-10:10} ${len/6} 0`;return `<path transform="translate(${x} ${y}) rotate(${rot})" d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;}
-function butterflySVG(x,y,rot,col){return `<g transform="translate(${x} ${y}) rotate(${rot})"><ellipse cx="-8" cy="-5" rx="8" ry="6" fill="${col}"/><ellipse cx="8" cy="-5" rx="8" ry="6" fill="${col}"/><ellipse cx="-6" cy="5" rx="5.5" ry="4.5" fill="${shade(col,.25)}"/><ellipse cx="6" cy="5" rx="5.5" ry="4.5" fill="${shade(col,.25)}"/><rect x="-1.4" y="-9" width="2.8" height="18" rx="1.4" fill="#3a2a1c"/></g>`;}
+function butterflySVG(x,y,rot,col,k){return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k||1})"><ellipse cx="-8" cy="-5" rx="8" ry="6" fill="${col}"/><ellipse cx="8" cy="-5" rx="8" ry="6" fill="${col}"/><ellipse cx="-6" cy="5" rx="5.5" ry="4.5" fill="${shade(col,.25)}"/><ellipse cx="6" cy="5" rx="5.5" ry="4.5" fill="${shade(col,.25)}"/><rect x="-1.4" y="-9" width="2.8" height="18" rx="1.4" fill="#3a2a1c"/></g>`;}
+function tulipPotSVG(x,y,k,seed){const R=seedRand('tp'+seed);let s=`<g transform="translate(${x} ${y}) scale(${k})">${shadowE(0,0,26,24)}<circle r="22" fill="#c96f3a" stroke="#8a4a1d" stroke-width="2"/><circle r="17" fill="#6b4a2a"/>`;for(let i=0;i<5;i++){const a=i*72+R()*20,d=8+R()*6,c=['#e53950','#ffb300','#ff6f91','#ab47bc'][Math.floor(R()*4)];s+=`<ellipse cx="${f1(d*1.6*Math.cos(rad(a+30)))}" cy="${f1(d*1.6*Math.sin(rad(a+30)))}" rx="11" ry="5" fill="#4caf50" transform="rotate(${a+30} ${f1(d*1.6*Math.cos(rad(a+30)))} ${f1(d*1.6*Math.sin(rad(a+30)))})"/><g transform="translate(${f1(d*Math.cos(rad(a)))} ${f1(d*Math.sin(rad(a)))})"><circle r="7" fill="${c}"/><path d="M-7 0 Q0 -10 7 0 Q0 4 -7 0" fill="${shade(c,-.2)}"/></g>`;}return s+'</g>';}
+function batSVG(x,y,rot,k){return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k||1})"><path d="M0 -4 C-8 -14 -20 -12 -30 -4 C-24 -2 -22 4 -26 8 C-18 4 -12 8 -8 12 C-6 6 -3 4 0 6 C3 4 6 6 8 12 C12 8 18 4 26 8 C22 4 24 -2 30 -4 C20 -12 8 -14 0 -4Z" fill="#2a2433"/><circle cx="0" cy="-2" r="6" fill="#2a2433"/><path d="M-4 -7 l-2 -5 l4 3 M4 -7 l2 -5 l-4 3" fill="#2a2433"/><circle cx="-2.2" cy="-2.5" r="1.1" fill="#ffd23f"/><circle cx="2.2" cy="-2.5" r="1.1" fill="#ffd23f"/></g>`;}
+function giantSkeleton(x,y,rot,k){return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})">${skeletonSVG(0,0)}<path d="M0 40 v42 M-10 82 l-9 34 M10 82 l9 34 M-30 30 l-22 26 M30 30 l22 26" stroke="#ece8dc" stroke-width="6" stroke-linecap="round" fill="none"/>${[50,58,66,74].map(yy=>`<path d="M-12 ${yy} q12 6 24 0" stroke="#ece8dc" stroke-width="3" fill="none"/>`).join('')}</g>`;}
+function witchHatSVG(x,y,k,rot){return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})">${shadowE(0,0,34,32)}<circle r="34" fill="#2a2433"/><circle r="20" fill="#3d3450"/><circle r="20" fill="none" stroke="#8e5bd6" stroke-width="5"/><path d="M0 -18 Q10 -4 4 6 Q-2 0 -6 -6Z" fill="#4a3f60"/><rect x="-5" y="-25" width="10" height="9" fill="#ffd23f"/></g>`;}
+function cauldronSVG(x,y,k){return `<g transform="translate(${x} ${y}) scale(${k})">${shadowE(0,0,40,36)}<circle r="38" fill="#2f2f35"/><circle r="31" fill="#6bd16b"/>${[[-10,-6,7],[8,4,9],[12,-12,5],[-6,12,5]].map(([a,b,r])=>`<circle cx="${a}" cy="${b}" r="${r}" fill="#a6f0a6" stroke="#4fae4f"/>`).join('')}<circle r="38" fill="none" stroke="#55555f" stroke-width="4"/></g>`;}
+function balloonsSVG(x,y,k){let s=`<g transform="translate(${x} ${y}) scale(${k})">`;const B=[[-30,-40,'#ff5a5f'],[10,-58,'#ffc93c'],[42,-28,'#4fc3f7'],[-46,6,'#81c784'],[24,10,'#ba68c8'],[-8,-10,'#ff8a65']];B.forEach(([a,b])=>{s+=`<path d="M0 60 Q${a/2} ${(b+60)/2+10} ${a} ${b+28}" stroke="#888" stroke-width="1.2" fill="none"/>`;});
+  B.forEach(([a,b,c])=>{s+=`<ellipse cx="${a+6}" cy="${b+8}" rx="26" ry="29" fill="#000" opacity=".1"/><ellipse cx="${a}" cy="${b}" rx="26" ry="29" fill="${c}"/><ellipse cx="${a-9}" cy="${b-10}" rx="7" ry="10" fill="#fff" opacity=".4"/>`;});return s+'<circle cx="0" cy="60" r="5" fill="#666"/></g>';}
+function jesterCapSVG(x,y,k,rot){return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})">${shadowE(0,0,30,28)}<circle r="22" fill="#ffd23f"/><path d="M0 0 L-38 -30 L-18 -6Z" fill="#e53950"/><path d="M0 0 L38 -30 L18 -6Z" fill="#1e88e5"/><path d="M0 0 L0 -44 L10 -16Z" fill="#43a047"/><circle cx="-38" cy="-30" r="6" fill="#ffd23f" stroke="#c99a00"/><circle cx="38" cy="-30" r="6" fill="#ffd23f" stroke="#c99a00"/><circle cx="0" cy="-44" r="6" fill="#ffd23f" stroke="#c99a00"/><circle r="22" fill="none" stroke="#c99a00" stroke-width="3"/></g>`;}
+function treeSVG(x,y,k){let s=`<g transform="translate(${x} ${y}) scale(${k})">${shadowE(0,0,80,74)}<circle r="70" fill="#1f6b3a"/>${Array.from({length:12},(_,i)=>{const a=i*30;return `<polygon points="0,0 ${f1(80*Math.cos(rad(a-8)))},${f1(80*Math.sin(rad(a-8)))} ${f1(80*Math.cos(rad(a+8)))},${f1(80*Math.sin(rad(a+8)))}" fill="#2e8b4a"/>`;}).join('')}<circle r="50" fill="#2e8b4a"/>${Array.from({length:8},(_,i)=>{const a=i*45+20;return `<polygon points="0,0 ${f1(56*Math.cos(rad(a-9)))},${f1(56*Math.sin(rad(a-9)))} ${f1(56*Math.cos(rad(a+9)))},${f1(56*Math.sin(rad(a+9)))}" fill="#3aa35a"/>`;}).join('')}<circle r="26" fill="#3aa35a"/>`;
+  s+=`<path d="${Array.from({length:40},(_,i)=>{const a=i*28,r=12+i*1.45;return (i?'L':'M')+f1(r*Math.cos(rad(a)))+' '+f1(r*Math.sin(rad(a)));}).join(' ')}" fill="none" stroke="#ffe082" stroke-width="2" opacity=".8"/>`;
+  [[30,-20,'#d32f2f'],[-28,22,'#fdd835'],[-20,-34,'#1e88e5'],[40,30,'#fdd835'],[-50,-4,'#d32f2f'],[8,50,'#d32f2f'],[55,-30,'#8e24aa'],[-45,40,'#1e88e5'],[20,-58,'#fdd835'],[-58,-36,'#fdd835'],[60,10,'#1e88e5'],[-10,62,'#8e24aa']].forEach(([a,b,c])=>{s+=`<circle cx="${a}" cy="${b}" r="6.5" fill="${c}" stroke="#fff" stroke-width="1.2"/>`;});
+  return s+starSVG(0,0,17,0,'#ffd54f')+'</g>';}
+function giftsSVG(x,y,k){return `<g transform="translate(${x} ${y}) scale(${k})">`+[[0,0,'#e53935','#fdd835',34],[-36,20,'#1e88e5','#fff',26],[30,30,'#8e24aa','#fdd835',28],[-8,-36,'#43a047','#e53935',24]].map(([a,b,c1,c2,w])=>`<g transform="translate(${a} ${b}) rotate(${a/3})"><rect x="${-w/2}" y="${-w/2}" width="${w}" height="${w}" rx="3" fill="${c1}"/><path d="M0 ${-w/2}V${w/2}M${-w/2} 0H${w/2}" stroke="${c2}" stroke-width="4"/><circle r="4" fill="${c2}"/></g>`).join('')+'</g>';}
+function snowmanSVG(x,y,k){return `<g transform="translate(${x} ${y}) scale(${k})">${shadowE(0,10,46,44)}<circle cy="16" r="42" fill="#fff" stroke="#cfd8e2" stroke-width="2"/><circle cy="-20" r="28" fill="#fff" stroke="#cfd8e2" stroke-width="2"/><path d="M-30 -2 q30 14 60 0" stroke="#e53935" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M24 2 l8 22" stroke="#e53935" stroke-width="8" stroke-linecap="round"/><circle cy="-28" r="17" fill="#2b2b2b"/><circle cy="-28" r="11" fill="#3a3a3a"/><path d="M0 -14 l16 6 l-16 2z" fill="#ff8a1d"/>${[0,14,28].map(v=>`<circle cy="${v}" r="3" fill="#2b2b2b"/>`).join('')}<path d="M-40 10 l-24 -12 M40 10 l24 -12" stroke="#7a4f2a" stroke-width="4" stroke-linecap="round"/></g>`;}
+function palmSVG(x,y,k){let s=`<g transform="translate(${x} ${y}) scale(${k})">${shadowE(16,18,110,96)}`;
+  for(let i=0;i<8;i++){const a=i*45+10,c=i%2?'#2e9a48':'#3fb85b',L=118;s+=`<g transform="rotate(${a})"><path d="M0 0 Q${L*.5} -20 ${L} 8 Q${L*.5} 14 0 0Z" fill="${c}" stroke="#23733a" stroke-width="1.5"/>${Array.from({length:7},(_,j)=>{const t=(j+1)/8;return `<path d="M${f1(L*t)} ${f1(-14*Math.sin(Math.PI*t)+8*t)} l${f1(10)} ${f1(-14)} M${f1(L*t)} ${f1(-14*Math.sin(Math.PI*t)+8*t)} l${f1(10)} ${f1(12)}" stroke="#23733a" stroke-width="1.6"/>`;}).join('')}</g>`;}
+  return s+`<circle r="20" fill="#8a5a2b"/><circle cx="-10" cy="-6" r="10" fill="#6b4220"/><circle cx="8" cy="-8" r="10" fill="#6b4220"/><circle cx="0" cy="9" r="10" fill="#6b4220"/></g>`;}
+function sunflowerSVG(x,y,k){let s=`<g transform="translate(${x} ${y}) scale(${k})">${shadowE(10,14,104,96)}`;
+  [[-70,40,30],[60,58,-30],[-40,-72,200],[76,-40,150]].forEach(([a,b,r])=>{s+=`<ellipse cx="${a}" cy="${b}" rx="40" ry="20" fill="#4caf50" stroke="#2e7d32" stroke-width="1.5" transform="rotate(${r} ${a} ${b})"/><path d="M${a-30} ${b} L${a+30} ${b}" stroke="#2e7d32" stroke-width="1.2" transform="rotate(${r} ${a} ${b})"/>`;});
+  for(let i=0;i<22;i++){const a=i*360/22;s+=`<ellipse cx="0" cy="-64" rx="13" ry="30" fill="${i%2?'#ffc107':'#ffd54f'}" stroke="#e0a000" stroke-width="1" transform="rotate(${a})"/>`;}
+  for(let i=0;i<14;i++){const a=i*360/14+8;s+=`<ellipse cx="0" cy="-46" rx="10" ry="22" fill="#ffca28" transform="rotate(${a})"/>`;}
+  s+=`<circle r="40" fill="#6d4c2f"/><circle r="32" fill="#5a3b22"/>`;for(let i=0;i<60;i++){const r=4+Math.sqrt(i)*4.2,a=i*137.5;s+=`<circle cx="${f1(r*Math.cos(rad(a)))}" cy="${f1(r*Math.sin(rad(a)))}" r="2.2" fill="#3a2414"/>`;}
+  return s+'</g>';}
+function martinSVG(x,y,k){// Pferd mit St. Martin von oben, Blick nach rechts
+  return `<g transform="translate(${x} ${y}) scale(${k})">${shadowE(6,10,120,52)}
+  <ellipse cx="-86" cy="0" rx="34" ry="9" fill="#5a3a22"/><path d="M-110 0 q-20 -10 -32 4 q12 4 32 -4" fill="#4a2f1b"/>
+  ${[[-44,-34],[-44,34],[46,-30],[46,30]].map(([a,b])=>`<ellipse cx="${a}" cy="${b}" rx="12" ry="7" fill="#8b5a33" stroke="#5a3a22"/>`).join('')}
+  <ellipse cx="0" cy="0" rx="82" ry="38" fill="#a86b3c" stroke="#6e4423" stroke-width="2"/>
+  <path d="M60 -12 Q96 -14 112 -4 L118 0 L112 4 Q96 14 60 12Z" fill="#a86b3c" stroke="#6e4423" stroke-width="2"/>
+  <ellipse cx="126" cy="0" rx="22" ry="15" fill="#9a6034" stroke="#6e4423" stroke-width="2"/><ellipse cx="144" cy="0" rx="8" ry="10" fill="#7a4a28"/>
+  <path d="M108 -12 l8 -10 l4 10 M108 12 l8 10 l4 -10" fill="#8b5a33" stroke="#5a3a22"/><path d="M58 -2 Q90 -6 110 -2" stroke="#3a2414" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <path d="M-30 -48 Q-70 -10 -66 40 Q-40 62 -8 52 Q-2 0 -30 -48Z" fill="#d32f2f" stroke="#9a1f1f" stroke-width="2"/>
+  <path d="M-30 -48 Q20 -54 26 -26 Q30 0 18 18 Q8 46 -8 52 Q-6 0 -30 -48Z" fill="#e53935" stroke="#9a1f1f" stroke-width="2"/>
+  <ellipse cx="2" cy="-2" rx="18" ry="24" fill="#c9c9cf" stroke="#8d8d96" stroke-width="1.5"/>
+  <circle cx="10" cy="0" r="14" fill="#f0c7a2" stroke="#c99a7a"/><path d="M-2 -10 A14 14 0 0 1 22 -6 Q14 -2 10 -14Z" fill="#cfcfd6"/><circle cx="10" cy="0" r="14" fill="none" stroke="#b0b0ba" stroke-width="4" stroke-dasharray="20 68"/>
+  <path d="M18 -16 l20 -20" stroke="#9aa0aa" stroke-width="4" stroke-linecap="round"/><path d="M14 -20 l10 10" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/></g>`;}
+function kidLanternSVG(x,y,rot,seed,col){return `<g transform="translate(${x} ${y}) rotate(${rot})">${personSVG(0,0,0,seedRand('lk'+seed),{pose:'cheer',scale:1.3})}<path d="M0 -26 l0 -24" stroke="#5d4a3a" stroke-width="2.4"/>${lanternSVG(0,-58,12,col,seed%2?'mond':'')}</g>`;}
 // Girlande unter der Tafel
 function garlandSVG(th,bx){const x0=bx-410,x1=bx+410,y=74,n=14,R=seedRand('g'+th);let s='';
   const pt=i=>{const u=i/n,x=x0+(x1-x0)*u;return[x,y+Math.sin(Math.PI*((u*3)%1))*22];};
   let d='';for(let i=0;i<=n*3;i++){const u=i/(n*3),x=x0+(x1-x0)*u;d+=(i?'L':'M')+x.toFixed(0)+' '+(y+Math.sin(Math.PI*((u*3)%1))*22).toFixed(1);}
-  const str={winter:['#2f6b3a',7],fruehling:['#7cb342',2],ostern:['#b58a5a',2],sommer:['#5d6b7a',1.6],herbst:['#8a5a2b',2],martin:['#5d4a3a',1.6],karneval:['#5d6b7a',1.6]}[th];
+  const str={winter:['#2f6b3a',8],fruehling:['#7cb342',2.4],ostern:['#b58a5a',2],sommer:['#5d6b7a',1.6],herbst:['#8a5a2b',2],martin:['#5d4a3a',1.6],karneval:['#5d6b7a',1.6]}[th];
   s+=`<path d="${d}" fill="none" stroke="${str[0]}" stroke-width="${str[1]}" stroke-linejoin="round"/>`;
-  for(let i=0;i<=n;i++){if(i%(n/2)===0&&th!=='winter')continue;const [x,yy]=pt(i),c=PAL[i%6];
-    if(th==='winter')s+=`<circle cx="${x.toFixed(0)}" cy="${(yy+9).toFixed(0)}" r="6" fill="${['#d32f2f','#fdd835','#1e88e5'][i%3]}" stroke="#fff" stroke-width="1"/>`;
-    else if(th==='fruehling')s+=flowerSVG(x.toFixed(0),(yy+6).toFixed(0),8,'gf'+i);
-    else if(th==='ostern')s+=eggSVG(x.toFixed(0),(yy+12).toFixed(0),10,c,0);
-    else if(th==='sommer'||th==='karneval')s+=`<polygon points="${(x-10).toFixed(0)},${yy.toFixed(0)} ${(x+10).toFixed(0)},${yy.toFixed(0)} ${x.toFixed(0)},${(yy+22).toFixed(0)}" fill="${c}"/>`;
-    else if(th==='herbst')s+=leafSVG(x.toFixed(0),(yy+12).toFixed(0),.8,R()*60-30,LEAF[i%5]);
-    else if(th==='martin')s+=lanternSVG(x.toFixed(0),(yy+12).toFixed(0),9,PAL[i%6],i%2?'mond':'');}
+  for(let i=0;i<=n;i++){if(i%(n/2)===0&&th!=='winter')continue;const [x,yy]=pt(i),c=PAL[i%6],X=x.toFixed(0);
+    if(th==='winter')s+=`<circle cx="${X}" cy="${(yy+10).toFixed(0)}" r="7.5" fill="${['#d32f2f','#fdd835','#1e88e5'][i%3]}" stroke="#fff" stroke-width="1.2"/>`;
+    else if(th==='fruehling')s+=flowerSVG(X,(yy+7).toFixed(0),10,'gf'+i);
+    else if(th==='ostern')s+=eggSVG(X,(yy+14).toFixed(0),12,c,0);
+    else if(th==='sommer'||th==='karneval')s+=`<polygon points="${(x-12).toFixed(0)},${yy.toFixed(0)} ${(x+12).toFixed(0)},${yy.toFixed(0)} ${X},${(yy+26).toFixed(0)}" fill="${c}"/>`;
+    else if(th==='herbst')s+=i%3?leafSVG(X,(yy+14).toFixed(0),1,R()*60-30,LEAF[i%5]):batSVG(X,(yy+14).toFixed(0),0,.8);
+    else if(th==='martin')s+=lanternSVG(X,(yy+14).toFixed(0),11,PAL[i%6],i%2?'mond':'');}
   if(th==='karneval')for(let i=0;i<5;i++)s+=streamerSVG(x0+60+i*170,y+30,90,70+R()*40,PAL[i%6]);
   return s;}
-function dekoTable(th,t,D){const hd=D.d/2,hw=D.w/2,R=seedRand('dk'+th+t.id),q=R();let s='';const x=(hw-22).toFixed(0),y=(hd-20).toFixed(0);
-  if(th==='winter'){if(q<.3)s+=starSVG(x,y,11,R()*40,'#fdd835');else if(q<.45)s+=`<circle cx="${x}" cy="${y}" r="7" fill="#d32f2f" stroke="#fff"/><path d="M${x-14} ${y-6} l14 6 l12 -9" stroke="#2f6b3a" stroke-width="4" fill="none" stroke-linecap="round"/>`;}
-  else if(th==='fruehling'){if(q<.3)s+=flowerSVG(x,y,13,t.id);else if(q<.42)s+=butterflySVG(x,y,R()*60-30,PAL[Math.floor(R()*6)]);}
-  else if(th==='ostern'){if(q<.22)s+=nestSVG(x,y,16,t.id);else if(q<.5)s+=eggSVG(x,y,9,PAL[Math.floor(R()*6)],R()*60-30)+eggSVG(+x-18,+y+2,8,PAL[Math.floor(R()*6)],R()*60-30);}
-  else if(th==='sommer'){if(q<.28)s+=sunglassesSVG(x,y,R()*50-25);else if(q<.42)s+=cocktailSVG(x,y,['#ff7a59','#4fc3f7','#ff4f8b'][Math.floor(R()*3)]);}
-  else if(th==='herbst'){const n=q<.5?1+Math.floor(R()*2):0;for(let i=0;i<n;i++)s+=leafSVG((hw-24-i*20).toFixed(0),(hd-18-R()*10).toFixed(0),.9,R()*360,LEAF[Math.floor(R()*5)]);}
-  else if(th==='martin'){if(q<.3)s+=pretzelSVG(x,y,.75,R()*40-20);}
-  else if(th==='karneval'){if(q<.2)s+=maskSVG(x,y,R()*40-20,PAL[Math.floor(R()*6)]);else if(q<.55)s+=candySVG(x,y,R()*360,PAL[Math.floor(R()*6)])+candySVG(+x-20,+y+3,R()*360,PAL[Math.floor(R()*6)]);}
+// Deko auf den Tischen (mehr als vorher: auf gut der Haelfte der Tische, oft 2 Teile)
+function dekoTable(th,t,D){const hd=D.d/2,hw=D.w/2,R=seedRand('dk'+th+t.id),q=R();let s='';const x=(hw-22).toFixed(0),y=(hd-20).toFixed(0),x2=(-hw+24).toFixed(0);
+  const two=R()<.35,P=()=>PAL[Math.floor(R()*6)];
+  if(th==='winter'){if(q<.3)s+=starSVG(x,y,12,R()*40,'#fdd835');else if(q<.55)s+=candleSVG(x,y);if(two)s+=starSVG(x2,y,8,R()*40,'#fff3b0');}
+  else if(th==='fruehling'){if(q<.35)s+=flowerSVG(x,y,14,t.id);else if(q<.55)s+=butterflySVG(x,y,R()*60-30,P());if(two)s+=flowerSVG(x2,y,9,t.id+'b');}
+  else if(th==='ostern'){if(q<.25)s+=nestSVG(x,y,17,t.id);else if(q<.6)s+=eggSVG(x,y,9,P(),R()*60-30)+eggSVG(+x-18,+y+2,8,P(),R()*60-30);if(two)s+=eggSVG(x2,y,8,P(),R()*60-30);}
+  else if(th==='sommer'){if(q<.3)s+=sunglassesSVG(x,y,R()*50-25);else if(q<.55)s+=cocktailSVG(x,y,['#ff7a59','#4fc3f7','#ff4f8b'][Math.floor(R()*3)]);if(two)s+=sunglassesSVG(x2,y,R()*50-25);}
+  else if(th==='herbst'){const n=q<.65?1+Math.floor(R()*3):0;for(let i=0;i<n;i++)s+=leafSVG((hw-24-i*22).toFixed(0),(hd-18-R()*10).toFixed(0),1,R()*360,LEAF[Math.floor(R()*5)]);if(two)s+=pumpkinSVG(x2,y,9,0);}
+  else if(th==='martin'){if(q<.3)s+=pretzelSVG(x,y,.8,R()*40-20);else if(q<.5)s+=weckmannSVG(x,y,.8,R()*40-20);if(two)s+=lanternSVG(x2,y,7,P(),'');}
+  else if(th==='karneval'){if(q<.25)s+=maskSVG(x,y,R()*40-20,P());else if(q<.6)s+=candySVG(x,y,R()*360,P())+candySVG(+x-20,+y+3,R()*360,P());if(two)s+=candySVG(x2,y,R()*360,P());}
   return s;}
-function dekoFloor(th,c){const W=c.room.w,H=c.room.h,R=seedRand('df'+th+c.id);let s='';
-  if(th==='herbst')for(let i=0;i<22;i++)s+=leafSVG((WALL+40+R()*(W-2*WALL-80)).toFixed(0),(TOPZ+R()*(H-TOPZ-WALL-40)).toFixed(0),.9+R()*.5,R()*360,LEAF[Math.floor(R()*5)]);
-  if(th==='karneval')s+=confettiSVG(R,WALL+20,TOPZ-80,W-2*WALL-40,H-TOPZ+40,140);
-  if(th==='winter')for(let i=0;i<18;i++){const x=WALL+40+R()*(W-2*WALL-80),y=TOPZ+R()*(H-TOPZ-WALL-40);s+=`<path d="M${(x-6).toFixed(0)} ${y.toFixed(0)}h12M${x.toFixed(0)} ${(y-6).toFixed(0)}v12M${(x-4).toFixed(0)} ${(y-4).toFixed(0)}l8 8M${(x+4).toFixed(0)} ${(y-4).toFixed(0)}l-8 8" stroke="#fff" stroke-width="1.6" opacity=".8"/>`;}
+function dekoFloor(th,c){const W=c.room.w,H=c.room.h,R=seedRand('df'+th+c.id);let s='';const rx=()=>WALL+40+R()*(W-2*WALL-80),ry=()=>TOPZ+R()*(H-TOPZ-WALL-40);
+  if(th==='herbst')for(let i=0;i<34;i++)s+=leafSVG(rx().toFixed(0),ry().toFixed(0),1+R()*.6,R()*360,LEAF[Math.floor(R()*5)]);
+  if(th==='karneval')s+=confettiSVG(R,WALL+20,TOPZ-80,W-2*WALL-40,H-TOPZ+40,200);
+  if(th==='winter')for(let i=0;i<26;i++){const x=rx(),y=ry(),k=1+R()*.6;s+=`<path transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${k.toFixed(2)})" d="M-7 0h14M0 -7v14M-5 -5l10 10M5 -5l-10 10" stroke="#fff" stroke-width="1.8" opacity=".85"/>`;}
+  if(th==='fruehling')for(let i=0;i<14;i++)s+=`<circle cx="${rx().toFixed(0)}" cy="${ry().toFixed(0)}" r="3" fill="${['#ffb3c7','#fff'][i%2]}" opacity=".9"/>`;
+  if(th==='sommer')for(let i=0;i<10;i++){const x=rx().toFixed(0),y=ry().toFixed(0);s+=`<path d="M${x} ${y} l4 -10 l4 10 l10 -4 l-10 4 l4 10 l-4 -6 l-4 6 l4 -10 l-10 -4z" fill="#ffb74d" opacity=".55"/>`;}
   return s;}
-function dekoRoom(th,c,v){const {W,H,bx,wins,px,py,pw}=v,ph=v.ph||96,bl=[WALL+85,H-WALL-BACK-70],br=[W-WALL-90,H-WALL-BACK-70];let s=garlandSVG(th,bx);
-  const sill=(f)=>wins.forEach(([y,h],i)=>{s+=f(WALL/2+3,y+h/2,i);});
+// Raumdeko: Girlande, Pult, Fensterbaenke, Ecken, Rueckwand und ein grosser Hingucker
+function dekoRoom(th,c,v){const {W,H,bx,wins,px,py,pw}=v,ph=v.ph||96,HX=W-WALL-200,HY=WALL+172,BY=H-WALL-BACK-95,bl=[WALL+95,BY],br=[W-WALL-95,BY];let s=garlandSVG(th,bx);
+  const sill=(f)=>wins.forEach(([y,h],i)=>{s+=f(WALL/2+3,y+h*.3,i)+f(WALL/2+3,y+h*.7,i+7);});
   const pult=(f)=>{s+=f(px+pw-28,py+24,0)+f(px+34,py+ph-22,1);};
+  const back=(xs,f)=>xs.forEach((u,i)=>{s+=f(WALL+u*(W-2*WALL),BY+(i%2?18:-6),i);});
   if(th==='winter'){
-    const [tx,ty]=bl;
-    s+=`<g transform="translate(${tx} ${ty})"><circle r="70" fill="#1f6b3a"/>${Array.from({length:12},(_,i)=>{const a=i*30;return `<polygon points="0,0 ${(78*Math.cos(rad(a-8))).toFixed(1)},${(78*Math.sin(rad(a-8))).toFixed(1)} ${(78*Math.cos(rad(a+8))).toFixed(1)},${(78*Math.sin(rad(a+8))).toFixed(1)}" fill="#2e8b4a"/>`;}).join('')}<circle r="44" fill="#2e8b4a"/>${[[30,-20,'#d32f2f'],[-28,22,'#fdd835'],[-20,-34,'#1e88e5'],[40,30,'#fdd835'],[-50,-4,'#d32f2f'],[8,50,'#d32f2f']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="6" fill="${c}" stroke="#fff" stroke-width="1"/>`).join('')}${starSVG(0,0,15,0,'#ffd54f')}</g>`;
-    [[tx+95,ty+25,'#e53935','#fdd835'],[tx+70,ty+70,'#1e88e5','#fff'],[tx+120,ty+60,'#8e24aa','#fdd835']].forEach(([x,y,c1,c2])=>{s+=`<rect x="${x-16}" y="${y-16}" width="32" height="32" rx="3" fill="${c1}"/><path d="M${x} ${y-16}V${y+16}M${x-16} ${y}H${x+16}" stroke="${c2}" stroke-width="4"/>`;});
+    s+=treeSVG(HX,HY,1.45)+giftsSVG(HX-135,HY+35,1.1)+giftsSVG(HX-215,HY+85,.85);
+    s+=snowmanSVG(bx,BY,1.2)+treeSVG(bl[0]+10,bl[1]-10,.75)+giftsSVG(br[0],br[1],1);
     const pts=[];for(let x=WALL+30;x<W-WALL-20;x+=44)pts.push([x,H-WALL-8]);for(let y=WALL+120;y<H-WALL-20;y+=44){pts.push([WALL+10,y]);pts.push([W-WALL-10,y]);}
     const lc=['#ff3b3b','#ffd23f','#3bd16f','#3b8bff','#ff7ad9'];pts.forEach(([x,y],i)=>{const cl=lc[i%lc.length];s+=`<circle cx="${x}" cy="${y}" r="9" fill="${cl}" opacity=".25"/><circle cx="${x}" cy="${y}" r="4.5" fill="${cl}"/>`;});
-    pult((x,y,i)=>i?`<g transform="translate(${x} ${y})"><circle r="20" fill="none" stroke="#2f7a3f" stroke-width="8"/>${[0,90,180,270].map(a=>`<circle cx="${(20*Math.cos(rad(a+45))).toFixed(1)}" cy="${(20*Math.sin(rad(a+45))).toFixed(1)}" r="5" fill="#d32f2f"/>`).join('')}</g>`:starSVG(x,y,13,10,'#ffd54f'));
-    sill((x,y,i)=>i%2?starSVG(x,y,8,i*20,'#ffd54f'):`<circle cx="${x}" cy="${y}" r="5" fill="#d32f2f" stroke="#fff"/>`);}
+    pult((x,y,i)=>i?`<g transform="translate(${x} ${y})"><circle r="20" fill="none" stroke="#2f7a3f" stroke-width="8"/>${[0,90,180,270].map(a=>`<circle cx="${f1(20*Math.cos(rad(a+45)))}" cy="${f1(20*Math.sin(rad(a+45)))}" r="5" fill="#d32f2f"/>`).join('')}</g>`:candleSVG(x,y));
+    sill((x,y,i)=>i%2?starSVG(x,y,9,i*20,'#ffd54f'):candleSVG(x,y));}
   else if(th==='fruehling'){
-    s+=plantSVG(bl[0],bl[1],46)+plantSVG(br[0],br[1],40);pult((x,y,i)=>flowerSVG(x,y,15,'p'+i));sill((x,y,i)=>flowerSVG(x,y,10,'w'+i));
-    const R=seedRand('bf'+c.id);for(let i=0;i<4;i++)s+=butterflySVG((WALL+150+R()*(W-2*WALL-300)).toFixed(0),(TOPZ+R()*(H-TOPZ-200)).toFixed(0),R()*360,PAL[i%6]);}
+    s+=sunflowerSVG(HX,HY,1.15)+tulipPotSVG(HX-140,HY+80,1.3,'h')+tulipPotSVG(bl[0],bl[1],1.6,'bl')+tulipPotSVG(br[0],br[1],1.6,'br')+sunflowerSVG(bx,BY,.62);
+    back([.25,.38,.62,.75],(x,y,i)=>tulipPotSVG(x,y,1.1,'b'+i));
+    pult((x,y,i)=>i?tulipPotSVG(x,y,.8,'p'):flowerSVG(x,y,15,'p'+i));sill((x,y,i)=>flowerSVG(x,y,10,'w'+i));
+    const R=seedRand('bf'+c.id);for(let i=0;i<8;i++)s+=butterflySVG((WALL+150+R()*(W-2*WALL-300)).toFixed(0),(TOPZ+R()*(H-TOPZ-200)).toFixed(0),R()*360,PAL[i%6],1.3);}
   else if(th==='ostern'){
-    s+=bunnySVG(bl[0],bl[1],25)+nestSVG(bl[0]+70,bl[1]+20,22,'b1')+bunnySVG(br[0],br[1],-20)+nestSVG(br[0]-70,br[1]+15,20,'b2');
-    pult((x,y,i)=>i?nestSVG(x,y,18,'pult'):eggSVG(x,y,10,PAL[2],20));sill((x,y,i)=>eggSVG(x,y,8,PAL[i%6],i*25));}
+    s+=bunnySVG(HX,HY,200,2.4,'#d9c7ad')+basketSVG(HX-120,HY+40,1.4)+nestSVG(HX+20,HY+130,24,'h1');
+    s+=bunnySVG(bl[0],bl[1],170,1.5)+bunnySVG(br[0],br[1],190,1.5,'#cdb79b')+bunnySVG(bx-70,BY,180,1.4,'#f3efe8')+bunnySVG(bx+80,BY+10,160,1.25,'#bfa58a')+basketSVG(bx+5,BY+20,1);
+    back([.2,.33,.67,.8],(x,y,i)=>nestSVG(x,y,20,'bk'+i));
+    pult((x,y,i)=>i?nestSVG(x,y,18,'pult'):bunnySVG(x,y+4,180,.6));sill((x,y,i)=>eggSVG(x,y,8,PAL[i%6],i*25));}
   else if(th==='sommer'){
-    s+=umbrellaSVG(bl[0]+10,bl[1]-10,78)+beachballSVG(br[0],br[1],26)+beachballSVG(bl[0]+110,bl[1]+30,18);
+    s+=palmSVG(HX,HY,1)+beachballSVG(HX-150,HY+90,24);
+    s+=towelSVG(bl[0]+30,bl[1]-20,80,'#4fc3f7','#fff')+umbrellaSVG(bl[0],bl[1]-30,72)+swimRingSVG(br[0],br[1],44)+beachballSVG(bx-90,BY+10,26)+palmSVG(bx+80,BY,.6);
     pult((x,y,i)=>i?sunglassesSVG(x,y,-15):cocktailSVG(x,y,'#ff7a59'));sill((x,y,i)=>i%2?cocktailSVG(x,y,'#4fc3f7'):`<circle cx="${x}" cy="${y}" r="9" fill="#ffb300"/><circle cx="${x}" cy="${y}" r="5" fill="#ffe082"/>`);}
   else if(th==='herbst'){
-    s+=pumpkinSVG(bl[0],bl[1],40,-10)+pumpkinSVG(bl[0]+70,bl[1]+30,24,15)+pumpkinSVG(br[0],br[1],34,8);
-    s+=webSVG(WALL,WALL,110,0)+webSVG(W-WALL,WALL,110,90)+webSVG(W-WALL,H-WALL,110,180)+webSVG(WALL,H-WALL,110,270);
-    s+=`<g transform="rotate(-8 ${bx+470} 120)">${skeletonSVG(bx+470,110)}</g>`;
-    const R=seedRand('sp'+c.id);for(let i=0;i<3;i++)s+=spiderSVG((WALL+120+R()*(W-2*WALL-240)).toFixed(0),(TOPZ+R()*(H-TOPZ-200)).toFixed(0),9+R()*5,(R()*360).toFixed(0));
-    pult((x,y,i)=>i?pumpkinSVG(x,y,14,0):leafSVG(x,y,1.1,30,LEAF[0]));sill((x,y,i)=>i%2?pumpkinSVG(x,y,9,0):leafSVG(x,y,.8,i*40,LEAF[i%5]));}
+    s+=pumpkinSVG(HX,HY,62,-8)+pumpkinSVG(HX-115,HY+60,34,12)+pumpkinSVG(HX+70,HY+110,26,-20)+cauldronSVG(HX-150,HY-40,1);
+    s+=giantSkeleton(bx,BY+30,-90,2.3)+witchHatSVG(bl[0],bl[1],1.3,20)+pumpkinSVG(br[0],br[1],40,8)+pumpkinSVG(br[0]-75,br[1]+30,22,0);
+    s+=webSVG(WALL,WALL,140,0)+webSVG(W-WALL,WALL,140,90)+webSVG(W-WALL,H-WALL,140,180)+webSVG(WALL,H-WALL,140,270);
+    const R=seedRand('sp'+c.id);for(let i=0;i<5;i++)s+=spiderSVG((WALL+120+R()*(W-2*WALL-240)).toFixed(0),(TOPZ+R()*(H-TOPZ-200)).toFixed(0),10+R()*6,(R()*360).toFixed(0));
+    for(let i=0;i<6;i++)s+=batSVG((WALL+100+R()*(W-2*WALL-200)).toFixed(0),(TOPZ-40+R()*(H-TOPZ-120)).toFixed(0),R()*60-30,1.2+R()*.6);
+    pult((x,y,i)=>i?pumpkinSVG(x,y,15,0):leafSVG(x,y,1.2,30,LEAF[0]));sill((x,y,i)=>i%2?pumpkinSVG(x,y,9,0):leafSVG(x,y,.9,i*40,LEAF[i%5]));}
   else if(th==='martin'){
-    [[bl[0],bl[1],22,'#ff7043','mond'],[bl[0]+60,bl[1]+40,17,'#ab47bc',''],[br[0],br[1],20,'#42a5f5','mond'],[br[0]-55,br[1]+35,16,'#ffca28','']].forEach(([x,y,r,col,f])=>{s+=lanternSVG(x,y,r,col,f);});
-    pult((x,y,i)=>i?pretzelSVG(x,y,1,15):lanternSVG(x,y,12,'#ef5350','mond'));sill((x,y,i)=>lanternSVG(x,y,7,PAL[i%6],i%2?'mond':''));}
+    s+=martinSVG(HX-10,HY+10,1.05)+lanternSVG(HX-150,HY-60,18,'#ffca28','mond');
+    [[.22,'#ff7043'],[.36,'#ab47bc'],[.5,'#42a5f5'],[.64,'#66bb6a'],[.78,'#ffca28']].forEach(([u,col],i)=>{s+=kidLanternSVG(WALL+u*(W-2*WALL),BY+(i%2?14:-4),90,i,col);});
+    [[bl[0],bl[1]-40,22,'#ff7043','mond'],[br[0],br[1]-40,20,'#42a5f5','mond']].forEach(([x,y,r,col,f])=>{s+=lanternSVG(x,y,r,col,f);});
+    pult((x,y,i)=>i?pretzelSVG(x,y,1.1,15):lanternSVG(x,y,13,'#ef5350','mond'));sill((x,y,i)=>lanternSVG(x,y,7,PAL[i%6],i%2?'mond':''));}
   else if(th==='karneval'){
-    const R=seedRand('kv'+c.id);for(let i=0;i<10;i++)s+=streamerSVG((WALL+60+R()*(W-2*WALL-200)).toFixed(0),(TOPZ+R()*(H-TOPZ-120)).toFixed(0),110,R()*360,PAL[i%6]);
-    s+=maskSVG(bl[0],bl[1],-12,'#ba68c8')+maskSVG(br[0],br[1],18,'#4fc3f7');
+    s+=balloonsSVG(HX,HY-10,1.4)+jesterCapSVG(HX-140,HY+80,1.3,-15);
+    const R=seedRand('kv'+c.id);for(let i=0;i<14;i++)s+=streamerSVG((WALL+60+R()*(W-2*WALL-200)).toFixed(0),(TOPZ+R()*(H-TOPZ-120)).toFixed(0),120,R()*360,PAL[i%6]);
+    s+=maskSVG(bl[0],bl[1],-12,'#ba68c8',2)+maskSVG(br[0],br[1],18,'#4fc3f7',2)+balloonsSVG(bx,BY-10,.9)+jesterCapSVG(bx+150,BY,1,20);
     pult((x,y,i)=>i?maskSVG(x,y,10,'#ff6f91'):candySVG(x,y,30,'#ffc93c')+candySVG(x-18,y+8,-20,'#81c784'));sill((x,y,i)=>candySVG(x,y,i*40,PAL[i%6]));}
   return s;}
-function tableDeco(t,D){const th=dekoTheme();return th?dekoTable(th,t,D):'';}
-function decoFloor(c){
-  const fx=S.fx||{},W=c.room.w,H=c.room.h,R=seedRand('dust'+c.id);let s='';
-  if(fx.chaos){const sy=Math.round(H*0.36);s+=`<ellipse cx="${W-WALL-150}" cy="${sy+120}" rx="150" ry="90" fill="#5fb4ff" opacity=".35"/><ellipse cx="${W-WALL-180}" cy="${sy+140}" rx="90" ry="50" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><ellipse cx="${W-WALL-120}" cy="${sy+100}" rx="40" ry="22" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/>`;}
-  {const th=dekoTheme();if(th)s+=dekoFloor(th,c);}
-  return s;
-  for(let i=0;i<9;i++)s+=`<ellipse cx="${(WALL+R()*(W-2*WALL)).toFixed(0)}" cy="${(WALL+R()*(H-2*WALL)).toFixed(0)}" rx="${(40+R()*70).toFixed(0)}" ry="${(25+R()*40).toFixed(0)}" fill="#8d8d8d" opacity=".16"/>`;
-  return s;
-}
-function decoTop(c,v){
-  const fx=S.fx||{},{W,H,bx,wins,px,py,pw}=v;let s='';
-  {const th=dekoTheme();if(th)s+=dekoRoom(th,c,v);}
-  const tw=(S.teach||'w')==='w',teach={skin:'#f0c7a2',hair:tw?'#6b3e1f':'#3a2a1c',shirt:tw?'#8e5bd6':'#3f6fb5',style:tw?'lang':'kurz'};
-  if(fx.chaos){
-    // Lehrkraft gefesselt auf einem Stuhl vor der Tafel
-    const tx=bx-60,ty=118;s+=chairTop(tx,ty-16,180)+personSVG(tx,ty,180,seedRand('teach'),Object.assign({},teach,{pose:'stand',scale:1.4}));
-    s+=`<ellipse cx="${tx}" cy="${ty-4}" rx="44" ry="20" fill="none" stroke="#9b6a35" stroke-width="4"/><ellipse cx="${tx}" cy="${ty+6}" rx="44" ry="18" fill="none" stroke="#9b6a35" stroke-width="4"/><path d="M${tx+40} ${ty} q14 8 8 22" fill="none" stroke="#9b6a35" stroke-width="3.5"/>`;
-    s+=`<g transform="translate(${tx+58} ${ty-58})"><rect x="0" y="0" width="92" height="34" rx="12" fill="#fff" stroke="#556" stroke-width="1.6"/><path d="M14 34 l-10 14 l22 -14z" fill="#fff" stroke="#556" stroke-width="1.6"/><rect x="12" y="32" width="16" height="4" fill="#fff"/><text x="46" y="23" text-anchor="middle" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="16" fill="#333" ${S.flip?`transform="rotate(180 46 17)"`:''}>Mmmpf!</text></g>`;
-  }
-  if(fx.chaos){
-    // Ski hinter dem Hund durch den Mittelgang
-    const ax=bx,ay=Math.round(H*0.52);s+=speedLines(ax,ay-40,-90,70)+dogSVG(ax,ay-70,-90);
-    s+=`<path d="M${ax} ${ay+12} Q${ax+18} ${ay+60} ${ax} ${ay+110}" fill="none" stroke="#c0392b" stroke-width="2.4"/>`;
-    s+=`<rect x="${ax-20}" y="${ay+86}" width="9" height="104" rx="4" fill="#e53935"/><rect x="${ax+11}" y="${ay+86}" width="9" height="104" rx="4" fill="#e53935"/>`+personSVG(ax,ay+140,0,seedRand('skier'),{pose:'cheer',scale:1.35,shirt:'#1e88e5'})+speedLines(ax,ay+200,-90,60);
-  }else if(fx.hund)s+=dogSVG(bx+250,192,-12);
-  if(fx.chaos){
-    const R=seedRand('chaos'+c.id);
-    // Fussball hinten rechts
-    const gx=W-WALL-170,gy=H-WALL-BACK;s+=`<rect x="${gx-70}" y="${gy-6}" width="140" height="30" fill="#fff" opacity=".7" stroke="#888" stroke-dasharray="4 3"/><rect x="${gx-74}" y="${gy-8}" width="8" height="34" fill="#fff" stroke="#555"/><rect x="${gx+66}" y="${gy-8}" width="8" height="34" fill="#fff" stroke="#555"/>`;
-    s+=ballSVG(gx-20,gy-70,13)+personSVG(gx+40,gy-120,200,seedRand('fb1'),{pose:'run',scale:1.3})+personSVG(gx-70,gy-150,150,seedRand('fb2'),{pose:'run',scale:1.3})+personSVG(gx,gy-30,0,seedRand('fb3'),{pose:'cheer',scale:1.3,shirt:'#ffb300'});
-    // Turnen hinten links
-    const mx=WALL+140,my=H-WALL-BACK-90;s+=`<rect x="${mx-100}" y="${my-50}" width="200" height="100" rx="10" fill="#2f6fd1" stroke="#1f4f9e" stroke-width="3"/><path d="M${mx-100} ${my}H${mx+100}M${mx-33} ${my-50}V${my+50}M${mx+33} ${my-50}V${my+50}" stroke="#1f4f9e" stroke-width="1.5"/>`;
-    s+=personSVG(mx-40,my,90,seedRand('gy1'),{pose:'cheer',scale:1.3})+personSVG(mx+45,my-5,200,seedRand('gy2'),{pose:'cheer',scale:1.3})+`<path d="M${mx-75} ${my-40} A60 60 0 0 1 ${mx+5} ${my-40}" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="6 5"/><path d="M${mx+5} ${my-40} l-9 -4 m9 4 l-5 8" stroke="#fff" stroke-width="2.4" fill="none"/>`;
-    // Wasserhahn rechts an der Wand
-    const sx0=W-WALL,sy=Math.round(H*0.36);s+=`<rect x="${sx0-54}" y="${sy-34}" width="54" height="68" rx="8" fill="#f4f6f8" stroke="#9aa4af" stroke-width="2"/><rect x="${sx0-46}" y="${sy-26}" width="38" height="52" rx="8" fill="#cfd8e2"/><rect x="${sx0-14}" y="${sy-5}" width="14" height="10" rx="3" fill="#8a949f"/><path d="M${sx0-16} ${sy} Q${sx0-50} ${sy+4} ${sx0-62} ${sy+30} T${sx0-90} ${sy+70}" fill="none" stroke="#5fb4ff" stroke-width="7" stroke-linecap="round" opacity=".85"/>`;
-    // Papierflieger
-    for(let i=0;i<7;i++){const x1=WALL+80+R()*(W-2*WALL-160),y1=TOPZ-60+R()*(H-TOPZ-120),a=R()*360,len=160+R()*200,x2=x1+len*Math.cos(rad(a)),y2=y1+len*Math.sin(rad(a)),cx=(x1+x2)/2+(R()-.5)*160,cy=(y1+y2)/2+(R()-.5)*160;
-      const ex=clamp(x2,WALL+30,W-WALL-30),ey=clamp(y2,WALL+60,H-WALL-30),ang=deg(Math.atan2(ey-cy,ex-cx));
-      s+=`<path d="M${x1.toFixed(0)} ${y1.toFixed(0)} Q${cx.toFixed(0)} ${cy.toFixed(0)} ${ex.toFixed(0)} ${ey.toFixed(0)}" fill="none" stroke="#8a95a5" stroke-width="1.5" stroke-dasharray="3 7"/>`+planeSVG(ex.toFixed(0),ey.toFixed(0),ang.toFixed(0));}
-    // Umgekippte Stühle
-    [...KO].forEach((id,i)=>{const t=c.tables.find(x=>x.id===id);if(!t)return;const r=seedRand('fc'+id);s+=fallenChair(clamp(t.x+(r()-.5)*220,WALL+60,W-WALL-60).toFixed(0),clamp(t.y+90+r()*70,TOPZ,H-WALL-80).toFixed(0),(r()*360).toFixed(0));});
-    // Papierkugeln
-    for(let i=0;i<10;i++){const x1=WALL+80+R()*(W-2*WALL-160),y1=TOPZ+R()*(H-TOPZ-200),x2=x1+(R()-.5)*360,y2=y1+(R()-.5)*260,mx2=(x1+x2)/2,my2=Math.min(y1,y2)-80;s+=`<path d="M${x1.toFixed(0)} ${y1.toFixed(0)} Q${mx2.toFixed(0)} ${my2.toFixed(0)} ${x2.toFixed(0)} ${y2.toFixed(0)}" fill="none" stroke="#8a95a5" stroke-width="1.6" stroke-dasharray="5 6"/>`+paperSVG(x2.toFixed(0),y2.toFixed(0));}
-    // Herumlaufende Kinder
-    c.tables.forEach(t=>DIM[t.type].seats.forEach((_,i)=>{const sid=c.seats[t.id+':'+i];if(!sid||stateOf(t.id,sid)!=='run')return;const p=seatPos(c,t.id+':'+i),r=seedRand('run'+sid),a=r()*360,d=130+r()*160;
-      const x=clamp(p.x+d*Math.cos(rad(a)),WALL+50,W-WALL-50),y=clamp(p.y+d*Math.sin(rad(a)),TOPZ-40,H-WALL-60);const st=student(c,sid);
-      s+=speedLines(x,y,a+90,46)+personSVG(x,y,a+90,seedRand('kid'+sid),{pose:'run',scale:1.3});
-      if(st)s+=`<text x="${x.toFixed(0)}" y="${(y+(S.flip?-34:44)).toFixed(0)}" text-anchor="middle" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="15" fill="#1c2633" stroke="#fff" stroke-width="3" paint-order="stroke" ${S.flip?`transform="rotate(180 ${x.toFixed(0)} ${(y-38).toFixed(0)})"`:''}>${esc(short(st.name))}</text>`;}));
-  }
-  return s;
-}
+// Lernmaterial auf den Tischen: Hefte, Etuis, iPads
+function lernSVG(t,D){const hd=D.d/2,hw=D.w/2;let s='';
+  D.seats.forEach((sx,i)=>{const r=seedRand('lm'+t.id+':'+i),ip=r()<.55,cols=['#e04f5f','#3d7be0','#f2b632','#3fae6b','#8a5cd6'],col=cols[Math.floor(r()*cols.length)],y=-hd+7;
+    const hx=sx+(ip?6:-36);
+    s+=`<g transform="translate(${hx} ${y}) rotate(${(r()*16-8).toFixed(1)} 17 13)"><rect width="34" height="26" rx="1.5" fill="${col}" stroke="${shade(col,-.3)}"/><rect x="3" y="3" width="28" height="20" fill="#fff" opacity=".88"/><line x1="6" y1="8" x2="28" y2="8" stroke="#9fb3d1"/><line x1="6" y1="13" x2="28" y2="13" stroke="#9fb3d1"/><line x1="6" y1="18" x2="23" y2="18" stroke="#9fb3d1"/></g><line x1="${hx+39}" y1="${y+3}" x2="${hx+45}" y2="${y+26}" stroke="#2a2a2a" stroke-width="2.6" stroke-linecap="round"/>`;
+    if(ip)s+=`<g transform="translate(${sx-48} ${y}) rotate(${(r()*10-5).toFixed(1)} 20 14)"><rect width="40" height="29" rx="4.5" fill="#24272e"/><rect x="3" y="3" width="34" height="23" rx="2" fill="url(#cIpad)"/><circle cx="20" cy="1.6" r=".9" fill="#555"/></g>`;
+    else{const ec=['#2d3a4f','#c0392b','#16a085','#8e44ad','#f39c12'][Math.floor(r()*5)];s+=`<g transform="translate(${sx+2} ${y+2}) rotate(${(r()*14-7).toFixed(1)} 22 7)"><rect width="44" height="15" rx="7" fill="${ec}" stroke="${shade(ec,-.3)}"/><path d="M5 7.5 H39" stroke="${shade(ec,.35)}" stroke-width="1.4" stroke-dasharray="2 1.5"/><rect x="36" y="4" width="6" height="7" rx="1.5" fill="#d9d9d9"/></g>`;}
+  });return s;}
+// Eddy, der Schulhund: liegt im Mittelgang, gut sichtbar
+function eddySVG(c,v){const x=v.bx,y=Math.round(v.H*0.52);return dogSVG(x,y,90)+`<g transform="translate(${x+62} ${y-58})${S.flip?' rotate(180 37 15)':''}"><rect x="0" y="0" width="74" height="30" rx="12" fill="#fff" stroke="#9aa4af" stroke-width="1.6"/><path d="M8 30 l-10 12 l20 -12z" fill="#fff" stroke="#9aa4af" stroke-width="1.6"/><rect x="6" y="28" width="16" height="4" fill="#fff"/><text x="37" y="21" text-anchor="middle" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="16" fill="#1c2633">Eddy</text></g><circle cx="${x}" cy="${y-30}" r="6" fill="#e53935" stroke="#a42420"/>`;}
+function tableDeco(t,D){let s='';if((S.fx||{}).lern)s+=lernSVG(t,D);const th=dekoTheme();if(th)s+=dekoTable(th,t,D);return s;}
+function decoFloor(c){const th=dekoTheme();return th?dekoFloor(th,c):'';}
+function decoTop(c,v){let s='';const th=dekoTheme();if(th)s+=dekoRoom(th,c,v);if((S.fx||{}).hund)s+=eddySVG(c,v);return s;}
 const dy0v=v=>v.dy0,dhv=v=>v.dh;
-const chaosState=sid=>{const r=seedRand('cs'+sid)();return r<0.34?'table':r<0.62?'run':'sit';};
-let KO=new Set();
-const stateOf=(tid,sid)=>KO.has(tid)?'run':chaosState(sid);
-function planeSVG(x,y,rot){return `<g transform="translate(${x} ${y}) rotate(${rot})"><polygon points="22,0 -16,-13 -9,0 -16,13" fill="#fff" stroke="#8a95a5" stroke-width="1.3" stroke-linejoin="round"/><line x1="22" y1="0" x2="-9" y2="0" stroke="#8a95a5" stroke-width="1.2"/></g>`;}
-function fallenChair(x,y,rot){return `<g transform="translate(${x} ${y}) rotate(${rot})"><g transform="scale(1.35 0.85)">${chairInner()}</g>${[-30,-12,12,30].map(lx=>`<line x1="${lx}" y1="34" x2="${lx*1.15}" y2="66" stroke="#6b7480" stroke-width="4" stroke-linecap="round"/>`).join('')}</g>`;}
-function knockedTable(t,D,x,y,r){const hw=D.w/2,tc=CC().table;return `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse cx="0" cy="40" rx="${hw+10}" ry="45" fill="#000" opacity=".1"/>${[-hw+12,hw-12,-hw+24,hw-24].map((lx,i)=>`<line x1="${lx}" y1="8" x2="${lx+(i>1?6:0)}" y2="${i>1?66:80}" stroke="${i>1?'#8a929c':'#5f6874'}" stroke-width="6" stroke-linecap="round"/>`).join('')}<rect x="${-hw}" y="10" width="${D.w}" height="8" fill="#6b7480"/><rect x="${-hw}" y="-9" width="${D.w}" height="19" rx="3" fill="url(#cTable)" stroke="${shade(tc,-.35)}" stroke-width="2"/></g>`;}
 function pumpkinSVG(x,y,r,rot){const o='#f07f1d',d='#c95f0c';let s=`<g transform="translate(${x} ${y}) rotate(${rot})"><circle r="${r*1.35}" fill="#ffb347" opacity=".22"/>`;
   [[-.55,.62],[.55,.62],[-.3,.8],[.3,.8],[0,.85]].forEach(([cx,rx])=>{s+=`<ellipse cx="${(cx*r).toFixed(1)}" cy="0" rx="${(rx*r*0.62).toFixed(1)}" ry="${(r*0.9).toFixed(1)}" fill="${o}" stroke="${d}" stroke-width="2"/>`;});
   s+=`<polygon points="${-r*.45},${-r*.15} ${-r*.2},${-r*.15} ${-r*.32},${-r*.42}" fill="#ffd54a" stroke="#7a3400" stroke-width="1.5"/><polygon points="${r*.2},${-r*.15} ${r*.45},${-r*.15} ${r*.32},${-r*.42}" fill="#ffd54a" stroke="#7a3400" stroke-width="1.5"/><path d="M${-r*.5} ${r*.18} L${-r*.3} ${r*.42} L${-r*.12} ${r*.22} L${r*.05} ${r*.46} L${r*.22} ${r*.22} L${r*.38} ${r*.42} L${r*.52} ${r*.16} Q0 ${r*.32} ${-r*.5} ${r*.18}Z" fill="#ffd54a" stroke="#7a3400" stroke-width="1.5"/><path d="M0 ${-r*.85} q4 -${r*.25} ${r*.18} -${r*.3}" stroke="#4f6b2b" stroke-width="${(r*.14).toFixed(1)}" fill="none" stroke-linecap="round"/></g>`;
   return s;}
-function speedLines(x,y,rot,len){return `<g transform="translate(${x} ${y}) rotate(${rot})" stroke="#7a8696" stroke-width="2.4" stroke-linecap="round" opacity=".7"><line x1="-${len}" y1="-12" x2="-${len*0.45}" y2="-12"/><line x1="-${len*1.15}" y1="0" x2="-${len*0.4}" y2="0"/><line x1="-${len}" y1="12" x2="-${len*0.45}" y2="12"/></g>`;}
-function ballSVG(x,y,r){return `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#fff" stroke="#222" stroke-width="1.5"/><polygon points="0,${-r*0.45} ${r*0.43},${-r*0.14} ${r*0.27},${r*0.36} ${-r*0.27},${r*0.36} ${-r*0.43},${-r*0.14}" fill="#222"/></g>`;}
 function paperSVG(x,y){return `<g transform="translate(${x} ${y})"><circle r="8" fill="#fbfbf6" stroke="#b9b9ae" stroke-width="1.2"/><path d="M-5 -2l3 2 2-4 3 3" fill="none" stroke="#b9b9ae" stroke-width="1"/></g>`;}
-function chairTop(x,y,rot){const inner=chairInner();return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(1.35)">${inner}</g>`;}
 /* Personen, Hund, Papierkorb, Besen */
 const SKIN=['#f1c9a5','#e0ac80','#c68a5e','#8d5a3b','#f6d7bd'],HAIR=['#2b2018','#5a3a22','#8a5a2b','#d9b26a','#b5532a','#1a1a1a'],SHIRT=['#3f6fb5','#e0603f','#3faa6b','#8e5bd6','#e8b43a','#2fa3b5','#d64f7a','#5f6b7a'];
 function personSVG(x,y,rot,R,o){
@@ -1667,7 +1674,6 @@ function renderRoom(anim){
   const c=cur(),W=c.room.w,H=c.room.h,gm=groupMap(c),svg=$('room'),cust=S.look==='custom';
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   let s=`<g id="inner"${S.flip?` transform="rotate(180 ${W/2} ${H/2})"`:''}>`+roomSVG(c);
-  KO=cust&&(S.fx||{}).chaos?new Set([...c.tables].sort((a,b)=>seedRand('ko'+a.id)()-seedRand('ko'+b.id)()).slice(0,3).map(t=>t.id)):new Set();
   if(cust)s+=decoFloor(c);
   if(c.template==='kreis')s+=circleSVG(c,gm);else c.tables.forEach(t=>{s+=tableSVG(t,c,gm);});
   if(cust)s+=decoTop(c,roomVars(c));
